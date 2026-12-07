@@ -1420,7 +1420,7 @@ function openCustomerDeliveryMap(lat, lng, location) {
   modal.classList.remove("hidden");
   document.getElementById("customerDeliveryMapLocation").textContent = location || "Confirmed delivery location";
   customerDeliveryMap = L.map("customerDeliveryMapCanvas", { scrollWheelZoom: false }).setView([lat, lng], 15);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(customerDeliveryMap);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(customerDeliveryMap);
   const bikeLocationIcon = L.divIcon({ className: "bigAlienBikePinWrap", html: '<div class="bigAlienBikePin" aria-label="Driver location"><span>🚲</span></div>', iconSize: [46, 46], iconAnchor: [23, 42], popupAnchor: [0, -40] });
   L.marker([lat, lng], { icon: bikeLocationIcon, title: "BIG ALIEN confirmed delivery destination" }).addTo(customerDeliveryMap)
   setTimeout(() => customerDeliveryMap?.invalidateSize(), 100);

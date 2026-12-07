@@ -461,23 +461,34 @@ function setupAdminShipmentMap() {
       if (!window.L) return alert("The map could not load. Please check your internet connection and try again.");
       if (!baAdminShipmentMap) {
         baAdminShipmentMap = L.map("adminShipmentMap").setView([9.082, 8.675], 6);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(baAdminShipmentMap);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap contributors" }).addTo(baAdminShipmentMap);
         baAdminShipmentMap.on("click", (event) => setAdminShipmentPin(event.latlng.lat, event.latlng.lng));
       }
       setTimeout(() => baAdminShipmentMap.invalidateSize(), 120);
     }
   };
   const search = async () => {
-    const query = $("shipmentMapSearch").value.trim();
-    if (!query) return alert("Enter a place to search for.");
+    const typedQuery = $("shipmentMapSearch").value.trim();
+    if (!typedQuery) return alert("Enter a place to search for.");
+    // Resolve the common shorthand “Benin” to Benin City in Edo State, Nigeria.
+    // Restrict searches to Nigeria so the country named Benin is not selected by mistake.
+    const query = /^benin$/i.test(typedQuery) ? "Benin City, Edo State, Nigeria" : typedQuery;
     try {
-      const response = await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + encodeURIComponent(query));
+      const url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=ng&addressdetails=1&q=" + encodeURIComponent(query);
+      const response = await fetch(url, { headers: { "Accept-Language": "en" } });
+      if (!response.ok) throw new Error("Location search service returned " + response.status);
       const results = await response.json();
-      if (!results.length) return alert("Location not found. Try a nearby town, area or landmark, or tap the map.");
-      const lat = Number(results[0].lat), lng = Number(results[0].lon);
-      baAdminShipmentMap.setView([lat, lng], 15);
+      if (!Array.isArray(results) || !results.length) return alert("Location not found in Nigeria. Try a full name such as Benin City, Edo State, or tap the map to place the marker.");
+      const preferred = results.find(item => /Benin City|Edo/i.test(String(item.display_name || ""))) || results[0];
+      const lat = Number(preferred.lat), lng = Number(preferred.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("The location result did not contain valid coordinates.");
+      baAdminShipmentMap.setView([lat, lng], 14);
       setAdminShipmentPin(lat, lng);
-    } catch (error) { alert("Could not search for that location. You can tap the map to place the marker."); }
+      $("shipmentMapSelected").textContent = `Confirmed map pin: ${lat.toFixed(5)}, ${lng.toFixed(5)} · ${preferred.display_name || query}`;
+    } catch (error) {
+      console.error("BIG ALIEN shipment map search:", error);
+      alert("Could not search for that location. Check your internet connection, or tap the map to place the marker.");
+    }
   };
   $("searchShipmentMap").onclick = search;
   $("shipmentMapSearch").onkeydown = (event) => { if (event.key === "Enter") { event.preventDefault(); search(); } };
