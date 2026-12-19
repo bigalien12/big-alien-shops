@@ -77,7 +77,7 @@ body.dark .adminLogoutAction{background:#351b24;color:#fecaca;border-color:#9f35
   <section id="denied" class="summary hidden"><h2>Admin access required</h2><p>This account is signed in but does not have the admin role. Ask the store owner to authorize it.</p><button class="secondary" id="deniedLoginAgain" type="button">Use another account</button></section>
   <section id="adminApp" class="hidden">
     <div class="adminTitle"><div><h1>👑 Owner Dashboard</h1><p>Manage products, orders, payments and shipment updates.</p></div></div>
-<div class="adminTabs"><button class="active" data-tab="products">General Products</button><button data-tab="chicken">🐔 Chicken Shop</button><button data-tab="solar">☀️ Solar Shop</button><button data-tab="installments">💳 Installments</button><button data-tab="orders">Orders & Shipment</button><button data-tab="reviews">Customer Reviews</button><button data-tab="rewards">Customer Rewards</button><button data-tab="analytics">📊 Sales Analytics</button><button data-tab="settings">⚙️ Settings</button></div>
+<div class="adminTabs"><button class="active" data-tab="products">General Products</button><button data-tab="chicken">🐔 Chicken Shop</button><button data-tab="solar">☀️ Solar Shop</button><button data-tab="installments">💳 Installments</button><button data-tab="orders">Orders & Shipment</button><button data-tab="reviews">Customer Reviews</button><button data-tab="rewards">Customer Rewards</button><button data-tab="analytics">📊 Sales Analytics</button><button data-tab="qr">🏷️ Product QR Codes</button><button data-tab="settings">⚙️ Settings</button></div>
     <section id="productsTab">
       <div class="departmentAdminIntro generalAdminIntro"><h2>🛍️ General Store Products</h2><p>Manage the regular BIG ALIEN marketplace products here. Chicken and Solar have their own management pages.</p></div>
       <div class="adminActions"><button class="primary" type="button" id="addGeneralProductBtn">➕ Add General Product</button></div>
@@ -98,6 +98,24 @@ body.dark .adminLogoutAction{background:#351b24;color:#fecaca;border-color:#9f35
     <section id="reviewsTab" class="hidden"><div id="adminReviews"></div></section>
     <section id="rewardsTab" class="hidden"><div id="adminRewards"></div></section>
     <section id="analyticsTab" class="hidden"><div id="adminAnalytics"></div></section>
+    <section id="qrTab" class="hidden">
+      <div class="departmentAdminIntro"><h2>🏷️ BIG ALIEN Product QR Generator</h2><p>Create a unique identity QR code for each physical product unit. Download the QR image and place it on that unit's sticker.</p></div>
+      <div class="summary baQrPanel">
+        <h3>Generate product labels</h3>
+        <form id="baQrForm" class="checkout">
+          <label>Product<select id="baQrProduct" required><option value="">Choose a product</option></select></label>
+          <label>Production location / country<input id="baQrOrigin" maxlength="160" placeholder="e.g. Port Harcourt, Nigeria" required></label>
+          <label>Production date<input id="baQrProductionDate" type="date"></label>
+          <label>Batch / lot number<input id="baQrBatch" maxlength="80" placeholder="e.g. BA-DEC-2026-01"></label>
+          <label>Warranty information<input id="baQrWarranty" maxlength="160" placeholder="e.g. 12-month manufacturer warranty"></label>
+          <label>Product specifications<textarea id="baQrSpecs" rows="3" maxlength="1200" placeholder="Enter the specifications for this particular model."></textarea></label>
+          <label>Number of physical units to generate<input id="baQrQuantity" type="number" min="1" max="50" value="1" required></label>
+          <button class="primary" type="submit" id="baQrGenerate">Generate unique QR codes</button>
+          <p id="baQrMsg" class="small" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="summary"><h3>Generated QR labels</h3><p class="small muted">Each QR code opens the BIG ALIEN verification page for that exact unit. Print the QR clearly and keep it attached to the matching product.</p><div id="baQrResults"></div></div>
+    </section>
     <section id="messagesTab" class="hidden">
       <div class="adminTitle"><div><h1>🔔 Messages</h1><p>View new orders and admin notifications.</p></div><button class="secondary" id="backToSettings" type="button">← Back to Settings</button></div>
     <section id="adminMessagesPanel" class="notificationPanel hidden" aria-labelledby="adminMessagesTitle"><div class="notificationPanelHead"><h2 id="adminMessagesTitle">Admin Notifications</h2><button class="secondary" id="refreshAdminMessages" type="button">Refresh</button></div><div id="adminMessages"><p class="notificationEmpty">New orders and customer payment reports will appear here.</p></div></section>
@@ -124,7 +142,7 @@ body.dark .adminLogoutAction{background:#351b24;color:#fecaca;border-color:#9f35
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="admin.js?v=16"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>\n<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>\n<script src="admin.js?v=17"></script>
   <script type="module" src="notifications.js"></script>
 </body>
 </html>

@@ -314,6 +314,7 @@ async function loadProducts() {
   }
   adminProductsCache = data || [];
   renderAdminProducts();
+  renderBaQrProductOptions();
 }
 function renderAdminProductList(department, targetId) {
   const host = $(targetId); if (!host) return;
@@ -693,6 +694,8 @@ document.addEventListener("click", async (e) => {
     $("reviewsTab").classList.toggle("hidden", t.dataset.tab !== "reviews");
     $("rewardsTab").classList.toggle("hidden", t.dataset.tab !== "rewards");
     $("analyticsTab").classList.toggle("hidden", t.dataset.tab !== "analytics");
+    $("qrTab")?.classList.toggle("hidden", t.dataset.tab !== "qr");
+    if (t.dataset.tab === "qr") renderBaQrProductOptions();
     $("settingsTab").classList.toggle("hidden", t.dataset.tab !== "settings");
     $("messagesTab").classList.toggle("hidden", t.dataset.tab !== "messages");
     if (t.dataset.tab === "settings") await loadAdminSettings();
@@ -719,7 +722,7 @@ document.addEventListener("click", async (e) => {
 });
 if ($("adminMessagesBtn"))
   $("adminMessagesBtn").onclick = async () => {
-    ["productsTab", "chickenTab", "solarTab", "ordersTab", "reviewsTab", "rewardsTab", "analyticsTab", "settingsTab"].forEach((id) => $(id)?.classList.add("hidden"));
+    ["productsTab", "chickenTab", "solarTab", "ordersTab", "reviewsTab", "rewardsTab", "analyticsTab", "qrTab", "settingsTab"].forEach((id) => $(id)?.classList.add("hidden"));
     $("messagesTab")?.classList.remove("hidden");
     $("adminMessagesPanel")?.classList.remove("hidden");
     document.querySelectorAll("[data-tab]").forEach((x) => x.classList.remove("active"));
@@ -774,4 +777,107 @@ $("adminLogout").onclick = async () => {
 };
 $("backHome").onclick = () => (location.href = "./");
 $("deniedLogin").onclick = () => (location.href = "./");
+
+// BIG ALIEN unique physical-unit QR generator.
+function renderBaQrProductOptions() {
+  const select = $("baQrProduct");
+  if (!select) return;
+  const previous = select.value;
+  const eligible = adminProductsCache.filter(p => p && p.id);
+  select.innerHTML = '<option value="">Choose a product</option>' + eligible.map(p =>
+    `<option value="${esc(p.id)}">${esc(p.name)}${p.department ? " · " + esc(p.department) : ""}</option>`
+  ).join("");
+  if (eligible.some(p => String(p.id) === previous)) select.value = previous;
+}
+function baMakeSerial() {
+  const stamp = new Date().toISOString().slice(2,10).replace(/-/g,"");
+  const random = crypto.getRandomValues(new Uint8Array(4));
+  const suffix = Array.from(random, n => n.toString(16).padStart(2,"0")).join("").toUpperCase();
+  return `BA-${stamp}-${suffix}`;
+}
+function baQrDataUrl(value) {
+  return new Promise((resolve, reject) => {
+    const host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-10000px;top:0;background:#fff;padding:8px";
+    document.body.appendChild(host);
+    try {
+      new QRCode(host, {text:value,width:420,height:420,colorDark:"#000000",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.H});
+      setTimeout(() => {
+        const canvas = host.querySelector("canvas");
+        const image = host.querySelector("img");
+        const url = canvas?.toDataURL("image/png") || image?.src;
+        host.remove();
+        url ? resolve(url) : reject(new Error("The QR image could not be created."));
+      }, 80);
+    } catch (error) { host.remove(); reject(error); }
+  });
+}
+function baDownloadDataUrl(dataUrl, filename) {
+  const link = document.createElement("a");
+  link.href = dataUrl; link.download = filename;
+  document.body.appendChild(link); link.click(); link.remove();
+}
+$("baQrForm")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const msg = $("baQrMsg"), button = $("baQrGenerate"), results = $("baQrResults");
+  const product = adminProductsCache.find(p => String(p.id) === $("baQrProduct").value);
+  if (!product) { msg.textContent = "Choose a product first."; return; }
+  if (!window.QRCode) { msg.textContent = "QR generator library did not load. Refresh the page and try again."; return; }
+  const quantity = Math.max(1, Math.min(50, Number($("baQrQuantity").value) || 1));
+  const origin = $("baQrOrigin").value.trim();
+  if (!origin) { msg.textContent = "Enter the production location or country."; return; }
+  button.disabled = true; msg.textContent = "Creating unique unit records and QR labels…";
+  results.innerHTML = "";
+  const created = [];
+  try {
+    for (let i = 0; i < quantity; i++) {
+      const serial = baMakeSerial();
+      const token = crypto.randomUUID();
+      const verifyUrl = new URL("verify.html", window.location.href);
+      verifyUrl.searchParams.set("code", token);
+      const row = {
+        product_id: product.id,
+        serial_number: serial,
+        verification_code: token,
+        production_location: origin,
+        production_date: $("baQrProductionDate").value || null,
+        batch_number: $("baQrBatch").value.trim() || null,
+        warranty_info: $("baQrWarranty").value.trim() || null,
+        specifications: $("baQrSpecs").value.trim() || null,
+        created_by: adminUser.id
+      };
+      const { data, error } = await sb.from("product_units").insert(row).select("id,serial_number,verification_code").single();
+      if (error) throw error;
+      const qr = await baQrDataUrl(verifyUrl.href);
+      created.push({serial:data.serial_number, qr, url:verifyUrl.href, product:product.name});
+    }
+    results.innerHTML = created.map((item, index) =>
+      `<article class="baQrLabel"><b>${esc(item.product)}</b><p>Serial: <strong>${esc(item.serial)}</strong></p><img src="${item.qr}" alt="QR code ${esc(item.serial)}"><p class="small">Scan to verify this exact unit.</p><button type="button" class="secondary" data-ba-qr-download="${index}">Download PNG</button></article>`
+    ).join("");
+    results.querySelectorAll("[data-ba-qr-download]").forEach(btn => btn.addEventListener("click", () => {
+      const item = created[Number(btn.dataset.baQrDownload)];
+      baDownloadDataUrl(item.qr, `${item.serial}-BIG-ALIEN-QR.png`);
+    }));
+    const zipButton = document.createElement("button");
+    zipButton.type = "button"; zipButton.className = "primary"; zipButton.textContent = "Download all QR labels as ZIP";
+    zipButton.addEventListener("click", async () => {
+      if (!window.JSZip) { alert("ZIP library did not load. Download the PNG files individually."); return; }
+      zipButton.disabled = true; zipButton.textContent = "Preparing ZIP…";
+      try {
+        const zip = new JSZip();
+        created.forEach(item => zip.file(`${item.serial}-BIG-ALIEN-QR.png`, item.qr.split(",")[1], {base64:true}));
+        const blob = await zip.generateAsync({type:"blob"});
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a"); link.href = url; link.download = "BIG-ALIEN-QR-LABELS.zip"; link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch (err) { alert("Could not create ZIP: " + err.message); }
+      finally { zipButton.disabled = false; zipButton.textContent = "Download all QR labels as ZIP"; }
+    });
+    results.prepend(zipButton);
+    msg.textContent = `${created.length} unique QR code(s) created and saved. Download and attach each one to its matching physical unit.`;
+  } catch (error) {
+    msg.textContent = `Generation stopped: ${error.message}. Any units already created remain saved in your database.`;
+  } finally { button.disabled = false; }
+});
+
 check();
