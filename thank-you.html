@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Thank You — BIG ALIEN VENTURE</title>
+  <style>
+    :root { --bg:#f3f6fb; --card:#fff; --ink:#172033; --muted:#5b677c; --accent:#0866f5; --border:#dce4ef; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:20px; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+    .card { width:100%; max-width:480px; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:32px 24px; text-align:center; box-shadow:0 12px 32px rgba(23,32,51,.08); }
+    .badge { width:60px; height:60px; margin:0 auto 14px; border-radius:50%; display:grid; place-items:center; background:#e7f7ec; color:#15803d; font-size:30px; font-weight:800; }
+    h1 { margin:0 0 8px; font-size:24px; }
+    p { margin:0 0 14px; color:var(--muted); line-height:1.55; }
+    .ref { display:inline-block; margin:4px 0 20px; padding:6px 12px; border-radius:999px; background:#eff6ff; color:#1d4ed8; font-weight:700; font-size:13px; }
+    .actions { display:grid; gap:10px; }
+    a.btn { display:block; text-decoration:none; padding:13px 16px; border-radius:12px; font-weight:700; }
+    a.primary { background:var(--accent); color:#fff; }
+    a.whatsapp { background:#16a34a; color:#fff; }
+  </style>
+</head>
+<body>
+  <main class="card" aria-live="polite">
+    <div class="badge" aria-hidden="true">✓</div>
+    <h1>Thank You for Your Order!</h1>
+    <p id="statusText">Your order with <strong>BIG ALIEN VENTURE</strong> has been received.</p>
+    <div id="orderRef" class="ref" hidden></div>
+    <div class="actions">
+      <a class="btn primary" href="./">Return to Store</a>
+      <a class="btn whatsapp" href="https://wa.me/2347025136166?text=Hello%20BIG%20ALIEN%20VENTURE%2C%20I%20just%20completed%20an%20order." target="_blank" rel="noopener">Chat on WhatsApp</a>
+    </div>
+  </main>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const ref = params.get("order") || params.get("reference") || params.get("trxref");
+    const method = params.get("method");
+    if (ref) {
+      const el = document.getElementById("orderRef");
+      el.textContent = "Order Reference: " + ref;
+      el.hidden = false;
+    }
+    const status = document.getElementById("statusText");
+    if (method === "paystack") {
+      status.innerHTML = "Payment confirmed! Your order with <strong>BIG ALIEN VENTURE</strong> is now being processed.";
+    } else if (method === "bank_transfer") {
+      status.innerHTML = "Order received! Your bank transfer is awaiting verification by <strong>BIG ALIEN VENTURE</strong>.";
+    }
+  </script>
+</body>
+</html>
